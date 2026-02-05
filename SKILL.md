@@ -27,20 +27,19 @@ Crea el archivo:
 }
 ```
 
-### Cookies de autenticación
+### Autenticación (automática)
 
-El archivo `.env` en la carpeta de la skill debe contener:
+Las cookies se extraen **automáticamente** de Safari, Chrome o Firefox usando `@steipete/sweet-cookie`.
+
+Solo necesitas estar logueado en substack.com en tu navegador.
+
+**Fallback manual:** Si la extracción automática falla, crea `.env` en la carpeta de la skill:
 
 ```
 SID=tu_cookie_sid
 SUBSTACK_SID=tu_cookie_substack_sid
 SUBSTACK_LLI=tu_cookie_substack_lli
 ```
-
-**Cómo obtener las cookies:**
-1. Inicia sesión en Substack
-2. Abre DevTools (F12) → Application → Cookies → substack.com
-3. Copia los valores de `sid`, `substack.sid`, `substack.lli`
 
 ### Style guide
 

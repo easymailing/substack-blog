@@ -25,18 +25,15 @@ La skill te pedirá:
 2. **URL de Substack** - Tu publicación (ej: `https://tunombre.substack.com`)
 3. **User ID** - Tu identificador de Substack
 
-### Cookies de autenticación
+### Autenticación (automática)
 
-Necesitas extraer cookies de tu sesión de Substack:
+Las cookies se extraen **automáticamente** de Safari, Chrome o Firefox.
 
-1. Inicia sesión en Substack
-2. Abre DevTools (F12) → Application → Cookies → substack.com
-3. Copia los valores de:
-   - `sid`
-   - `substack.sid`
-   - `substack.lli`
+Solo necesitas:
+1. Iniciar sesión en substack.com en tu navegador
+2. El script encontrará las cookies automáticamente
 
-Crea `.env` en la carpeta de la skill:
+**Fallback manual:** Si la extracción automática falla, crea `.env`:
 
 ```
 SID=tu_cookie_sid

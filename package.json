@@ -6,8 +6,14 @@
   "scripts": {
     "substack": "bun scripts/substack.ts"
   },
+  "dependencies": {
+    "@steipete/sweet-cookie": "^0.1.0"
+  },
   "devDependencies": {
     "bun-types": "latest",
     "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
