@@ -1,0 +1,13 @@
+{
+  "name": "substack-blog",
+  "version": "1.0.0",
+  "description": "Claude Code skill for creating personal blog posts on Substack",
+  "type": "module",
+  "scripts": {
+    "substack": "bun scripts/substack.ts"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,18 @@
+# Config with sensitive data
+.blog-config.json
+.env
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+
+# OS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
