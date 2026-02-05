@@ -22,8 +22,10 @@ const SCRIPT_DIR = dirname(new URL(import.meta.url).pathname);
 const ROOT_DIR = join(SCRIPT_DIR, '..');
 
 // Cookie names needed for Substack
-const SUBSTACK_COOKIE_NAMES = ['sid', 'substack.sid', 'substack.lli'] as const;
+// Note: 'sid' may not be present in all cases, only substack.sid and substack.lli are strictly required
+const SUBSTACK_COOKIE_NAMES = ['sid', 'substack.sid', 'substack.lli', 'connect.sid', 'substack.authcomplete'] as const;
 const SUBSTACK_URL = 'https://substack.com/';
+const SUBSTACK_ORIGINS = ['https://substack.com/', 'https://sergiolabs.substack.com/'];
 
 // Load configuration
 function loadConfig(): { obsidian_vault_path: string; substack_publication_url: string; user_id: string } {
@@ -54,36 +56,43 @@ async function extractCookiesFromBrowser(): Promise<SubstackCookies> {
 
   const browsers: Array<'safari' | 'chrome' | 'firefox'> = ['safari', 'chrome', 'firefox'];
 
+  // Try different Chrome profiles
+  const chromeProfiles = [undefined, 'Default', 'Profile 1'];
+
   for (const browser of browsers) {
-    try {
-      const { cookies, warnings } = await getCookies({
-        url: SUBSTACK_URL,
-        names: [...SUBSTACK_COOKIE_NAMES],
-        browsers: [browser],
-        mode: 'merge',
-        timeoutMs: 30000
-      });
+    const profilesToTry = browser === 'chrome' ? chromeProfiles : [undefined];
 
-      if (warnings.length > 0) {
-        // Silently continue to next browser
-      }
+    for (const profile of profilesToTry) {
+      const profileLabel = profile ? ` (${profile})` : '';
+      try {
+        const { cookies } = await getCookies({
+          url: SUBSTACK_URL,
+          origins: SUBSTACK_ORIGINS,
+          names: [...SUBSTACK_COOKIE_NAMES],
+          browsers: [browser],
+          mode: 'merge',
+          timeoutMs: 30000,
+          ...(browser === 'chrome' && profile ? { chromeProfile: profile } : {})
+        });
 
-      for (const cookie of cookies) {
-        if (cookie.name === 'sid' && cookie.value) {
-          result.sid = cookie.value;
-        } else if (cookie.name === 'substack.sid' && cookie.value) {
-          result.substackSid = cookie.value;
-        } else if (cookie.name === 'substack.lli' && cookie.value) {
-          result.substackLli = cookie.value;
+        for (const cookie of cookies) {
+          if (cookie.name === 'sid' && cookie.value) {
+            result.sid = cookie.value;
+          } else if (cookie.name === 'substack.sid' && cookie.value) {
+            result.substackSid = cookie.value;
+          } else if (cookie.name === 'substack.lli' && cookie.value) {
+            result.substackLli = cookie.value;
+          }
         }
-      }
 
-      if (result.sid && result.substackSid && result.substackLli) {
-        result.source = browser.charAt(0).toUpperCase() + browser.slice(1);
-        return result;
+        // substack.sid and substack.lli are required, sid is optional
+        if (result.substackSid && result.substackLli) {
+          result.source = browser.charAt(0).toUpperCase() + browser.slice(1) + profileLabel;
+          return result;
+        }
+      } catch {
+        // Continue to next browser/profile
       }
-    } catch {
-      // Continue to next browser
     }
   }
 
@@ -107,9 +116,10 @@ function loadEnvCookies(): SubstackCookies | null {
     }
   }
 
-  if (env.SID && env.SUBSTACK_SID && env.SUBSTACK_LLI) {
+  // substack.sid and substack.lli are required, sid is optional
+  if (env.SUBSTACK_SID && env.SUBSTACK_LLI) {
     return {
-      sid: env.SID,
+      sid: env.SID || null,
       substackSid: env.SUBSTACK_SID,
       substackLli: env.SUBSTACK_LLI,
       source: '.env file'
@@ -122,37 +132,40 @@ function loadEnvCookies(): SubstackCookies | null {
 // Resolve cookies: browser first, then .env fallback
 async function resolveCookies(): Promise<SubstackCookies> {
   // Try browser extraction first
-  console.log('Extracting cookies from browser...');
   const browserCookies = await extractCookiesFromBrowser();
 
-  if (browserCookies.sid && browserCookies.substackSid && browserCookies.substackLli) {
-    console.log(`Found cookies in ${browserCookies.source}`);
+  // substack.sid and substack.lli are required, sid is optional
+  if (browserCookies.substackSid && browserCookies.substackLli) {
     return browserCookies;
   }
 
   // Fallback to .env
-  console.log('Browser cookies not found, checking .env...');
   const envCookies = loadEnvCookies();
 
   if (envCookies) {
-    console.log('Found cookies in .env file');
     return envCookies;
   }
 
-  console.error('\nError: Could not find Substack cookies.');
-  console.error('\nTo fix this:');
+  console.error('Error: Could not find Substack cookies.');
+  console.error('');
+  console.error('To fix this:');
   console.error('1. Log into substack.com in Safari, Chrome, or Firefox');
-  console.error('2. Or create .env file with SID, SUBSTACK_SID, SUBSTACK_LLI');
+  console.error('2. Or create .env file with SUBSTACK_SID, SUBSTACK_LLI');
   process.exit(1);
 }
 
 // Create HTTP headers with cookies
 function createHeaders(cookies: SubstackCookies, pubUrl: string): HeadersInit {
+  const cookieParts = [];
+  if (cookies.sid) cookieParts.push(`sid=${cookies.sid}`);
+  if (cookies.substackSid) cookieParts.push(`substack.sid=${cookies.substackSid}`);
+  if (cookies.substackLli) cookieParts.push(`substack.lli=${cookies.substackLli}`);
+
   return {
     'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
     'Referer': pubUrl,
     'Content-Type': 'application/json',
-    'Cookie': `sid=${cookies.sid}; substack.sid=${cookies.substackSid}; substack.lli=${cookies.substackLli}`
+    'Cookie': cookieParts.join('; ')
   };
 }
 
